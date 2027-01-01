@@ -2,6 +2,7 @@
 **/*.rs.bk
 .idea/
 *.iml
+.knot/
 
 # Ignore test data folders
 Takeout/
