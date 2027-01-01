@@ -8,14 +8,30 @@ cargo-dist-version = "0.30.3"
 # CI backends to support
 ci = "github"
 # The installers to generate for each app
-installers = ["shell"]
+installers = ["shell", "powershell", "homebrew"]
 # Target platforms to build apps for (Rust target-triple syntax)
 targets = ["aarch64-apple-darwin", "aarch64-unknown-linux-gnu", "x86_64-apple-darwin", "x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"]
 # Path that installers should place binaries in
 install-path = "CARGO_HOME"
 # Whether to install an updater program
 install-updater = false
+# Publish the Homebrew formula to our custom tap on every stable release
+tap = "raultov/homebrew-tap"
+publish-jobs = ["homebrew"]
+# Rehearsal only: build every artifact on pull requests, without releasing
+pr-run-mode = "upload"
+cache-builds = false
+
+# The formula also installs FFmpeg, which the gallery needs for videos
+[dist.dependencies.homebrew]
+ffmpeg = { version = "*", stage = ["run"] }
 
 [dist.github-custom-runners]
+# dist 0.30 defaults to ubuntu-22.04, retired by GitHub on 2027-04-17
+global = "ubuntu-24.04"
+# Linux binaries are built in containers with glibc 2.28. Built on ubuntu-24.04
+# itself they would need glibc 2.39, which leaves out Ubuntu 22.04 and Debian 12.
+x86_64-unknown-linux-gnu = { runner = "ubuntu-24.04", container = { image = "quay.io/pypa/manylinux_2_28_x86_64", host = "x86_64-unknown-linux-musl" } }
+aarch64-unknown-linux-gnu = { runner = "ubuntu-24.04-arm", container = { image = "quay.io/pypa/manylinux_2_28_aarch64", host = "aarch64-unknown-linux-musl" } }
 # dist 0.30 defaults Apple Silicon to macos-14, retired by GitHub on 2026-11-02
 aarch64-apple-darwin = "macos-15"

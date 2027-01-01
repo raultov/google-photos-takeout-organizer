@@ -2,7 +2,7 @@
 
 A high-performance Rust tool to organize your Google Photos Takeout archive into a clean, chronological folder structure with a modern, thumbnail-optimized web gallery.
 
-![Version: 0.6.2](https://img.shields.io/badge/version-0.6.2-blue.svg)
+![Version: 0.7.0](https://img.shields.io/badge/version-0.7.0-blue.svg)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 ![Rust](https://img.shields.io/badge/Built%20with-Rust-orange)
 
@@ -23,10 +23,11 @@ A high-performance Rust tool to organize your Google Photos Takeout archive into
 
 ## 📋 Requirements
 
-* **FFmpeg (Optional)**: Required for **video thumbnails** and **transcoding HEVC videos**. If FFmpeg is not installed, the tool will warn you, and incompatible videos might not play in some browsers (black screen with audio).
+* **FFmpeg (Optional)**: Required for **video thumbnails** and **transcoding HEVC videos**. If FFmpeg is not installed, the tool will warn you, and incompatible videos might not play in some browsers (black screen with audio). Installing with Homebrew already includes it.
     * **Linux**: `sudo apt install ffmpeg`
     * **macOS**: `brew install ffmpeg`
-    * **Windows**: `choco install ffmpeg` or `scoop install ffmpeg`
+    * **Windows**: `winget install --id Gyan.FFmpeg -e`, `choco install ffmpeg` or `scoop install ffmpeg`
+* **glibc 2.28 or later (Linux)**: Ubuntu 20.04, Debian 10, RHEL 8 or newer.
 
 ## 🛠️ Installation
 
@@ -37,9 +38,15 @@ A high-performance Rust tool to organize your Google Photos Takeout archive into
 curl --proto '=https' --tlsv1.2 -LsSf https://github.com/raultov/google-photos-takeout-organizer/releases/latest/download/google-photos-takeout-organizer-installer.sh | sh
 ```
 
-**Windows (requires [Rust](https://rustup.rs))**
+**Linux & macOS, with [Homebrew](https://brew.sh)**
+```bash
+brew install raultov/tap/google-photos-takeout-organizer
+```
+
+**Windows** (the second command installs FFmpeg)
 ```powershell
-cargo install google-photos-takeout-organizer
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/raultov/google-photos-takeout-organizer/releases/latest/download/google-photos-takeout-organizer-installer.ps1 | iex"
+winget install --id Gyan.FFmpeg -e
 ```
 
 ## 📖 Usage

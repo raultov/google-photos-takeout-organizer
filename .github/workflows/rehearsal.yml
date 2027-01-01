@@ -1,0 +1,155 @@
+# Temporary: installs the artifacts that the Release workflow builds for this
+# pull request on every platform, with the commands of the README. Not for merging.
+name: Rehearsal
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  wait:
+    name: wait for the Release run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    outputs:
+      run-id: ${{ steps.find.outputs.run-id }}
+    steps:
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          id="" status="" conclusion=""
+          for _ in $(seq 100); do
+            read -r id status conclusion < <(gh run list --workflow release.yml --commit "$SHA" --limit 1 \
+              --json databaseId,status,conclusion --jq '.[0] | "\(.databaseId) \(.status) \(.conclusion)"') || true
+            [ "$status" = completed ] && break
+            sleep 20
+          done
+          echo "run $id: $status $conclusion"
+          [ "$conclusion" = success ]
+          echo "run-id=$id" >> "$GITHUB_OUTPUT"
+
+  linux:
+    needs: wait
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: artifacts-*
+          path: release
+          merge-multiple: true
+          run-id: ${{ needs.wait.outputs.run-id }}
+          github-token: ${{ github.token }}
+      - name: Shell installer on old distributions
+        run: |
+          grep -E 'check_glibc "' release/*-installer.sh
+          python3 -m http.server 8000 --bind 127.0.0.1 --directory release >/dev/null 2>&1 &
+          failed=0
+          for image in ubuntu:20.04 ubuntu:22.04 debian:10 debian:11 debian:12 almalinux:8; do
+            docker run --rm --network host -v "$PWD/rehearsal:/rehearsal:ro" "$image" sh /rehearsal/linux.sh 2>/dev/null || { echo "FAILED on $image"; failed=1; }
+          done
+          exit $failed
+
+  homebrew:
+    needs: wait
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: artifacts-*
+          path: release
+          merge-multiple: true
+          run-id: ${{ needs.wait.outputs.run-id }}
+          github-token: ${{ github.token }}
+      - run: bash rehearsal/homebrew.sh
+
+  windows:
+    needs: wait
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: artifacts-*
+          path: release
+          merge-multiple: true
+          run-id: ${{ needs.wait.outputs.run-id }}
+          github-token: ${{ github.token }}
+      - name: Install with the first README command
+        shell: powershell
+        run: |
+          "Windows PowerShell $($PSVersionTable.PSVersion) on $((Get-CimInstance Win32_OperatingSystem).Caption) $env:PROCESSOR_ARCHITECTURE"
+          Start-Process python -ArgumentList '-m','http.server','8000','--bind','127.0.0.1','--directory','release' -WindowStyle Hidden
+          Start-Sleep 5
+          $env:GOOGLE_PHOTOS_TAKEOUT_ORGANIZER_DOWNLOAD_URL = 'http://127.0.0.1:8000'
+          powershell -ExecutionPolicy Bypass -c "irm http://127.0.0.1:8000/google-photos-takeout-organizer-installer.ps1 | iex"
+          if ($LASTEXITCODE) { throw "the installer exited with $LASTEXITCODE" }
+      - name: Install FFmpeg with the second README command
+        shell: powershell
+        run: |
+          winget --version
+          winget install --id Gyan.FFmpeg -e --accept-source-agreements --accept-package-agreements --disable-interactivity
+          if ($LASTEXITCODE) { throw "winget exited with $LASTEXITCODE" }
+      - name: Organize the sample in a new session
+        shell: powershell
+        run: |
+          $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
+          Get-Command google-photos-takeout-organizer, ffmpeg, ffprobe | ForEach-Object { "$($_.Name) -> $($_.Source)" }
+          google-photos-takeout-organizer --version
+          google-photos-takeout-organizer -i rehearsal/takeout-001.zip -o out
+          if ($LASTEXITCODE) { throw "the tool exited with $LASTEXITCODE" }
+          Get-ChildItem out -Recurse -File -Force | ForEach-Object { $_.FullName.Substring($PWD.Path.Length + 1) }
+          if (-not (Test-Path out/2024/January/15/.thumbnails/clip.mp4.jpg)) { throw 'no thumbnail of the video' }
+
+  formula:
+    name: publish-homebrew-formula without the push
+    needs: wait
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: app
+      - uses: actions/checkout@v4
+        with:
+          repository: raultov/homebrew-tap
+          persist-credentials: false
+          path: tap
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: artifacts-*
+          path: tap/Formula/
+          merge-multiple: true
+          run-id: ${{ needs.wait.outputs.run-id }}
+          github-token: ${{ github.token }}
+      - env:
+          GITHUB_USER: "axo bot"
+          GITHUB_EMAIL: "admin+bot@axo.dev"
+        run: |
+          yq '.jobs.publish-homebrew-formula.steps[-1].run' app/.github/workflows/release.yml | sed 's/^git push$/git log -1 --stat/' > script.sh
+          tail -4 script.sh
+          cd tap
+          PLAN=$(cat Formula/plan-dist-manifest.json); export PLAN
+          bash --noprofile --norc -eo pipefail ../script.sh
+          git show HEAD:Formula/google-photos-takeout-organizer.rb | head -40
