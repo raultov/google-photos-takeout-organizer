@@ -16,11 +16,18 @@ SECONDS=0
 brew install "raultov/tap/$app"
 echo "### installed in $SECONDS s"
 "$app" --version
-command -v ffmpeg
+if brew list --formula | grep -qx ffmpeg; then echo "the formula should not install FFmpeg"; exit 1; fi
+command -v ffmpeg || echo "### no FFmpeg on this machine"
 "$app" -i rehearsal/takeout-001.zip -o out
-find out -type f | sort
-test -s out/2024/January/15/.thumbnails/clip.mp4.jpg
-echo "### photo and video organized, with the thumbnail of the video"
+test -s out/2024/January/15/clip.mp4
+test -s out/2024/January/15/.thumbnails/photo.jpg.jpg
+echo "### photo and video organized"
+if [ "$(uname -sm)" != "Darwin x86_64" ]; then
+  brew install ffmpeg >/dev/null
+  "$app" -i rehearsal/takeout-001.zip -o out
+  test -s out/2024/January/15/.thumbnails/clip.mp4.jpg
+  echo "### thumbnail of the video, after the FFmpeg command of the README"
+fi
 if [ "$(uname)" = Linux ]; then
   SECONDS=0
   brew uninstall "$app"

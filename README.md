@@ -23,9 +23,9 @@ A high-performance Rust tool to organize your Google Photos Takeout archive into
 
 ## 📋 Requirements
 
-* **FFmpeg (Optional)**: Required for **video thumbnails** and **transcoding HEVC videos**. If FFmpeg is not installed, the tool will warn you, and incompatible videos might not play in some browsers (black screen with audio). Installing with Homebrew already includes it.
+* **FFmpeg (Optional)**: Required for **video thumbnails** and **transcoding HEVC videos**. If FFmpeg is not installed, the tool will warn you, and incompatible videos might not play in some browsers (black screen with audio). Install it separately:
     * **Linux**: `sudo apt install ffmpeg`
-    * **macOS**: `brew install ffmpeg`
+    * **macOS**: `brew install ffmpeg` (on an Intel Mac, [download it](https://ffmpeg.org/download.html#build-mac) instead: Homebrew has to compile it)
     * **Windows**: `winget install --id Gyan.FFmpeg -e`, `choco install ffmpeg` or `scoop install ffmpeg`
 * **glibc 2.28 or later (Linux)**: Ubuntu 20.04, Debian 10, RHEL 8 or newer.
 
@@ -43,10 +43,9 @@ curl --proto '=https' --tlsv1.2 -LsSf https://github.com/raultov/google-photos-t
 brew install raultov/tap/google-photos-takeout-organizer
 ```
 
-**Windows** (the second command installs FFmpeg)
+**Windows**
 ```powershell
 powershell -ExecutionPolicy Bypass -c "irm https://github.com/raultov/google-photos-takeout-organizer/releases/latest/download/google-photos-takeout-organizer-installer.ps1 | iex"
-winget install --id Gyan.FFmpeg -e
 ```
 
 ## 📖 Usage

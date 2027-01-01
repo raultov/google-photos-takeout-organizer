@@ -22,10 +22,6 @@ publish-jobs = ["homebrew"]
 pr-run-mode = "upload"
 cache-builds = false
 
-# The formula also installs FFmpeg, which the gallery needs for videos
-[dist.dependencies.homebrew]
-ffmpeg = { version = "*", stage = ["run"] }
-
 [dist.github-custom-runners]
 # dist 0.30 defaults to ubuntu-22.04, retired by GitHub on 2027-04-17
 global = "ubuntu-24.04"

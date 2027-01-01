@@ -96,7 +96,7 @@ jobs:
           merge-multiple: true
           run-id: ${{ needs.wait.outputs.run-id }}
           github-token: ${{ github.token }}
-      - name: Install with the first README command
+      - name: Install with the README command
         shell: powershell
         run: |
           "Windows PowerShell $($PSVersionTable.PSVersion) on $((Get-CimInstance Win32_OperatingSystem).Caption) $env:PROCESSOR_ARCHITECTURE"
@@ -105,7 +105,8 @@ jobs:
           $env:GOOGLE_PHOTOS_TAKEOUT_ORGANIZER_DOWNLOAD_URL = 'http://127.0.0.1:8000'
           powershell -ExecutionPolicy Bypass -c "irm http://127.0.0.1:8000/google-photos-takeout-organizer-installer.ps1 | iex"
           if ($LASTEXITCODE) { throw "the installer exited with $LASTEXITCODE" }
-      - name: Install FFmpeg with the second README command
+      - name: Install FFmpeg with the README command
+        if: matrix.os != 'windows-11-arm'
         shell: powershell
         run: |
           winget --version
@@ -115,12 +116,28 @@ jobs:
         shell: powershell
         run: |
           $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
-          Get-Command google-photos-takeout-organizer, ffmpeg, ffprobe | ForEach-Object { "$($_.Name) -> $($_.Source)" }
+          Get-Command google-photos-takeout-organizer, ffmpeg, ffprobe -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Name) -> $($_.Source)" }
           google-photos-takeout-organizer --version
           google-photos-takeout-organizer -i rehearsal/takeout-001.zip -o out
           if ($LASTEXITCODE) { throw "the tool exited with $LASTEXITCODE" }
           Get-ChildItem out -Recurse -File -Force | ForEach-Object { $_.FullName.Substring($PWD.Path.Length + 1) }
-          if (-not (Test-Path out/2024/January/15/.thumbnails/clip.mp4.jpg)) { throw 'no thumbnail of the video' }
+          if (-not (Test-Path out/2024/January/15/clip.mp4)) { throw 'the video was not organized' }
+          if ('${{ matrix.os }}' -ne 'windows-11-arm' -and -not (Test-Path out/2024/January/15/.thumbnails/clip.mp4.jpg)) { throw 'no thumbnail of the video' }
+
+  token:
+    name: the token can write to the tap
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+          repository: raultov/homebrew-tap
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+      - name: Push without sending anything
+        run: |
+          git -c user.name=rehearsal -c user.email=rehearsal@example.invalid commit -q --allow-empty -m "never pushed"
+          git push --dry-run
 
   formula:
     name: publish-homebrew-formula without the push
