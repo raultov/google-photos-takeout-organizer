@@ -37,9 +37,9 @@ A high-performance Rust tool to organize your Google Photos Takeout archive into
 curl --proto '=https' --tlsv1.2 -LsSf https://github.com/raultov/google-photos-takeout-organizer/releases/latest/download/google-photos-takeout-organizer-installer.sh | sh
 ```
 
-**Windows (PowerShell)**
+**Windows (requires [Rust](https://rustup.rs))**
 ```powershell
-powershell -c "irm https://github.com/raultov/google-photos-takeout-organizer/releases/latest/download/google-photos-takeout-organizer-installer.ps1 | iex"
+cargo install google-photos-takeout-organizer
 ```
 
 ## 📖 Usage
