@@ -56,13 +56,8 @@ pub fn generate_gallery(root_path: &Path, threads: usize, transcode_videos: bool
 fn collect_media_paths(root_path: &Path) -> Vec<std::path::PathBuf> {
     walkdir::WalkDir::new(root_path)
         .into_iter()
-        .filter_entry(|e| {
-            // Ignore the `.thumbnails` directory itself so we don't recurse into it
-            if e.file_type().is_dir() && e.file_name() == ".thumbnails" {
-                return false;
-            }
-            true
-        })
+        // Ignore the `.thumbnails` directory itself so we don't recurse into it
+        .filter_entry(|e| !(e.file_type().is_dir() && e.file_name() == ".thumbnails"))
         .filter_map(|e| e.ok())
         .filter(|e| e.file_type().is_file())
         .filter(|e| is_image(e.path()) || is_video(e.path()))

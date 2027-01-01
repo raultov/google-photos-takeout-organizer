@@ -23,11 +23,7 @@ pub fn should_process_file(path: &Path) -> bool {
         .map(|s| s.to_lowercase())
         .unwrap_or_default();
 
-    if ext == "json" || ext.is_empty() {
-        return false;
-    }
-
-    true
+    ext != "json" && !ext.is_empty()
 }
 
 pub fn is_archive(path: &Path) -> bool {
